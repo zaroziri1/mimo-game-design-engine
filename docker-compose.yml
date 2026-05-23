@@ -1,0 +1,23 @@
+version: "3.9"
+
+services:
+  mimo-game-engine:
+    build: .
+    container_name: mimo-game-design-engine
+    ports:
+      - "8000:8000"
+    environment:
+      - MIMO_DEBUG=false
+      - MIMO_HOST=0.0.0.0
+      - MIMO_PORT=8000
+      - MIMO_API_KEY=${MIMO_API_KEY:-sk-placeholder}
+      - MIMO_MIMO_MODEL=mimo-v2.5-pro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    volumes:
+      - ./dashboard:/app/dashboard:ro

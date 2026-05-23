@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiMo Game Design Engine — Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #161b22, #1a1f2b);
+            border-bottom: 1px solid #30363d;
+            padding: 20px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            color: #58a6ff;
+            font-weight: 600;
+        }
+
+        header .status-badge {
+            background: #238636;
+            color: #ffffff;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px 32px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: #58a6ff;
+        }
+
+        .card h2 {
+            font-size: 1rem;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #21262d;
+        }
+
+        /* Agent status cards */
+        .agent-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #21262d;
+        }
+
+        .agent-row:last-child { border-bottom: none; }
+
+        .agent-name {
+            font-weight: 500;
+            color: #c9d1d9;
+        }
+
+        .agent-status {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-idle { background: #21262d; color: #8b949e; }
+        .status-running { background: #1a3a5c; color: #58a6ff; animation: pulse 1.5s infinite; }
+        .status-completed { background: #1a3d2a; color: #3fb950; }
+        .status-error { background: #3d1a1a; color: #f85149; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Pipeline progress */
+        .pipeline-stage {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+        }
+
+        .pipeline-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .pipeline-dot.pending { background: #30363d; }
+        .pipeline-dot.running { background: #58a6ff; animation: pulse 1.5s infinite; }
+        .pipeline-dot.completed { background: #3fb950; }
+        .pipeline-dot.error { background: #f85149; }
+
+        .pipeline-line {
+            width: 2px;
+            height: 20px;
+            background: #30363d;
+            margin-left: 5px;
+        }
+
+        .pipeline-label {
+            font-size: 0.9rem;
+            color: #c9d1d9;
+        }
+
+        /* Metrics */
+        .metric {
+            text-align: center;
+            padding: 12px;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #58a6ff;
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: #8b949e;
+            margin-top: 4px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: #30363d;
+            border-color: #58a6ff;
+            color: #58a6ff;
+        }
+
+        .btn-primary {
+            background: #238636;
+            border-color: #238636;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #2ea043;
+            border-color: #3fb950;
+            color: #fff;
+        }
+
+        /* Config inputs */
+        .config-row {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .config-row label {
+            font-size: 0.85rem;
+            color: #8b949e;
+        }
+
+        .config-row input, .config-row select {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+
+        .config-row input:focus, .config-row select:focus {
+            outline: none;
+            border-color: #58a6ff;
+        }
+
+        /* Log output */
+        .log-output {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 4px;
+            padding: 12px;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.8rem;
+            max-height: 300px;
+            overflow-y: auto;
+            line-height: 1.6;
+            color: #8b949e;
+        }
+
+        .log-output .log-entry { margin-bottom: 2px; }
+        .log-output .log-time { color: #484f58; }
+        .log-output .log-info { color: #58a6ff; }
+        .log-output .log-success { color: #3fb950; }
+        .log-output .log-error { color: #f85149; }
+
+        .section-title {
+            font-size: 1.1rem;
+            color: #c9d1d9;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #484f58;
+            font-size: 0.75rem;
+            border-top: 1px solid #21262d;
+            margin-top: 40px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            .grid { grid-template-columns: 1fr; }
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>MiMo Game Design Engine</h1>
+        <span class="status-badge" id="globalStatus">CONNECTING</span>
+    </header>
+
+    <div class="container">
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn btn-primary" onclick="runPipeline()">Run Full Pipeline</button>
+            <button class="btn" onclick="refreshStatus()">Refresh Status</button>
+            <button class="btn" onclick="clearLog()">Clear Log</button>
+        </div>
+
+        <!-- Pipeline Config -->
+        <div class="card" style="margin-bottom: 24px;">
+            <h2>Pipeline Configuration</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px;">
+                <div class="config-row">
+                    <label>Theme</label>
+                    <select id="cfgTheme">
+                        <option value="fantasy">Fantasy</option>
+                        <option value="cyberpunk">Cyberpunk</option>
+                        <option value="horror">Horror</option>
+                    </select>
+                </div>
+                <div class="config-row">
+                    <label>Genre</label>
+                    <select id="cfgGenre">
+                        <option value="action-rpg">Action RPG</option>
+                        <option value="strategy">Strategy</option>
+                        <option value="puzzle">Puzzle</option>
+                    </select>
+                </div>
+                <div class="config-row">
+                    <label>Platform</label>
+                    <select id="cfgPlatform">
+                        <option value="pc">PC</option>
+                        <option value="console">Console</option>
+                        <option value="mobile">Mobile</option>
+                    </select>
+                </div>
+                <div class="config-row">
+                    <label>Levels</label>
+                    <input type="number" id="cfgLevels" value="8" min="1" max="50">
+                </div>
+            </div>
+        </div>
+
+        <!-- Metrics Row -->
+        <div class="grid">
+            <div class="card">
+                <h2>Engine Metrics</h2>
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-value" id="metricAgents">7</div>
+                        <div class="metric-label">Agents</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="metricRuns">0</div>
+                        <div class="metric-label">Total Runs</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="metricStatus">--</div>
+                        <div class="metric-label">Kernel</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent Status -->
+            <div class="card">
+                <h2>Agent Status</h2>
+                <div id="agentStatusList">
+                    <div class="agent-row"><span class="agent-name">concept</span><span class="agent-status status-idle">IDLE</span></div>
+                    <div class="agent-row"><span class="agent-name">level</span><span class="agent-status status-idle">IDLE</span></div>
+                    <div class="agent-row"><span class="agent-name">character</span><span class="agent-status status-idle">IDLE</span></div>
+                    <div class="agent-row"><span class="agent-name">narrative</span><span class="agent-status status-idle">IDLE</span></div>
+                    <div class="agent-row"><span class="agent-name">art_prompt</span><span class="agent-status status-idle">IDLE</span></div>
+                    <div class="agent-row"><span class="agent-name">qa</span><span class="agent-status status-idle">IDLE</span></div>
+                    <div class="agent-row"><span class="agent-name">monetization</span><span class="agent-status status-idle">IDLE</span></div>
+                </div>
+            </div>
+
+            <!-- Pipeline Progress -->
+            <div class="card">
+                <h2>Pipeline Progress</h2>
+                <div id="pipelineProgress">
+                    <div class="pipeline-stage"><div class="pipeline-dot pending"></div><span class="pipeline-label">concept</span></div>
+                    <div class="pipeline-line"></div>
+                    <div class="pipeline-stage"><div class="pipeline-dot pending"></div><span class="pipeline-label">level</span></div>
+                    <div class="pipeline-line"></div>
+                    <div class="pipeline-stage"><div class="pipeline-dot pending"></div><span class="pipeline-label">character</span></div>
+                    <div class="pipeline-line"></div>
+                    <div class="pipeline-stage"><div class="pipeline-dot pending"></div><span class="pipeline-label">narrative</span></div>
+                    <div class="pipeline-line"></div>
+                    <div class="pipeline-stage"><div class="pipeline-dot pending"></div><span class="pipeline-label">art_prompt</span></div>
+                    <div class="pipeline-line"></div>
+                    <div class="pipeline-stage"><div class="pipeline-dot pending"></div><span class="pipeline-label">qa</span></div>
+                    <div class="pipeline-line"></div>
+                    <div class="pipeline-stage"><div class="pipeline-dot pending"></div><span class="pipeline-label">monetization</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Design Metrics -->
+        <div class="grid">
+            <div class="card">
+                <h2>Game Design Metrics</h2>
+                <div id="designMetrics">
+                    <div class="agent-row"><span class="agent-name">Levels Generated</span><span id="dmLevels">--</span></div>
+                    <div class="agent-row"><span class="agent-name">Character Archetypes</span><span id="dmCharacters">--</span></div>
+                    <div class="agent-row"><span class="agent-name">Dialogue Trees</span><span id="dmDialogue">--</span></div>
+                    <div class="agent-row"><span class="agent-name">Art Prompts</span><span id="dmArt">--</span></div>
+                    <div class="agent-row"><span class="agent-name">QA Risks Found</span><span id="dmQA">--</span></div>
+                    <div class="agent-row"><span class="agent-name">IAP Items</span><span id="dmIAP">--</span></div>
+                    <div class="agent-row"><span class="agent-name">Balance Score</span><span id="dmBalance">--</span></div>
+                </div>
+            </div>
+
+            <div class="card" style="grid-column: span 2;">
+                <h2>Activity Log</h2>
+                <div class="log-output" id="logOutput">
+                    <div class="log-entry"><span class="log-time">[--:--:--]</span> <span class="log-info">Dashboard loaded. Waiting for connection...</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        MiMo Game Design Engine v1.0.0 | Powered by MiMo LLM | Nous Research
+    </footer>
+
+    <script>
+        const API_BASE = window.location.origin + '/api/v1';
+        const AGENTS = ['concept', 'level', 'character', 'narrative', 'art_prompt', 'qa', 'monetization'];
+
+        function log(message, type = 'info') {
+            const logEl = document.getElementById('logOutput');
+            const now = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-time">[${now}]</span> <span class="log-${type}">${message}</span>`;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('logOutput').innerHTML = '';
+            log('Log cleared.');
+        }
+
+        function updatePipelineProgress(stages) {
+            const container = document.getElementById('pipelineProgress');
+            container.innerHTML = '';
+            stages.forEach((stage, i) => {
+                if (i > 0) {
+                    const line = document.createElement('div');
+                    line.className = 'pipeline-line';
+                    container.appendChild(line);
+                }
+                const dotClass = stage.status === 'completed' ? 'completed' :
+                                 stage.status === 'running' ? 'running' :
+                                 stage.status === 'error' ? 'error' : 'pending';
+                const div = document.createElement('div');
+                div.className = 'pipeline-stage';
+                div.innerHTML = `<div class="pipeline-dot ${dotClass}"></div><span class="pipeline-label">${stage.agent || stage}</span>`;
+                container.appendChild(div);
+            });
+        }
+
+        async function refreshStatus() {
+            try {
+                const resp = await fetch(API_BASE + '/kernel/status');
+                if (!resp.ok) throw new Error('API returned ' + resp.status);
+                const data = await resp.json();
+
+                document.getElementById('globalStatus').textContent = 'ONLINE';
+                document.getElementById('globalStatus').style.background = '#238636';
+                document.getElementById('metricStatus').textContent = data.kernel.toUpperCase();
+                document.getElementById('metricAgents').textContent = data.registered_agents;
+                document.getElementById('metricRuns').textContent = data.pipeline_runs_total;
+
+                // Update agent statuses
+                const container = document.getElementById('agentStatusList');
+                container.innerHTML = '';
+                AGENTS.forEach(name => {
+                    const info = data.agents[name] || {};
+                    const status = (info.status || 'idle').toLowerCase();
+                    const div = document.createElement('div');
+                    div.className = 'agent-row';
+                    div.innerHTML = `<span class="agent-name">${name}</span><span class="agent-status status-${status}">${status.toUpperCase()}</span>`;
+                    container.appendChild(div);
+                });
+
+                log('Status refreshed.', 'success');
+            } catch (err) {
+                document.getElementById('globalStatus').textContent = 'OFFLINE';
+                document.getElementById('globalStatus').style.background = '#da3633';
+                log('Failed to fetch status: ' + err.message, 'error');
+            }
+        }
+
+        async function runPipeline() {
+            const theme = document.getElementById('cfgTheme').value;
+            const genre = document.getElementById('cfgGenre').value;
+            const platform = document.getElementById('cfgPlatform').value;
+            const levels = parseInt(document.getElementById('cfgLevels').value) || 8;
+
+            log(`Starting pipeline: ${theme} ${genre} (${platform}, ${levels} levels)`, 'info');
+
+            // Reset pipeline display to running
+            updatePipelineProgress(AGENTS.map(a => ({agent: a, status: 'running'})));
+
+            try {
+                const resp = await fetch(API_BASE + '/kernel/pipeline', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        theme: theme,
+                        genre: genre,
+                        target_platform: platform,
+                        level_count: levels,
+                        character_count: 4,
+                    }),
+                });
+
+                if (!resp.ok) throw new Error('Pipeline returned ' + resp.status);
+                const data = await resp.json();
+
+                // Update pipeline stages
+                if (data.stages) {
+                    updatePipelineProgress(data.stages);
+                }
+
+                // Update design metrics from results
+                if (data.results) {
+                    const r = data.results;
+                    if (r.level_design) document.getElementById('dmLevels').textContent = r.level_design.total_levels || '--';
+                    if (r.character_design) document.getElementById('dmCharacters').textContent = (r.character_design.archetypes || []).length;
+                    if (r.narrative_design) document.getElementById('dmDialogue').textContent = (r.narrative_design.dialogue_trees || []).length;
+                    if (r.art_direction) document.getElementById('dmArt').textContent = (r.art_direction.ai_prompts || []).length;
+                    if (r.qa_report) document.getElementById('dmQA').textContent = (r.qa_report.design_risk_analysis || []).length;
+                    if (r.monetization_design) document.getElementById('dmIAP').textContent = (r.monetization_design.iap_catalog || []).length;
+                    if (r.character_design && r.character_design.balance_report) document.getElementById('dmBalance').textContent = r.character_design.balance_report.balance_status || '--';
+                }
+
+                log(`Pipeline completed: ${data.status} (run_id: ${data.run_id})`, 'success');
+            } catch (err) {
+                log('Pipeline failed: ' + err.message, 'error');
+                updatePipelineProgress(AGENTS.map(a => ({agent: a, status: 'error'})));
+            }
+
+            // Refresh status after pipeline
+            await refreshStatus();
+        }
+
+        // Initial load
+        refreshStatus();
+        // Auto-refresh every 30 seconds
+        setInterval(refreshStatus, 30000);
+    </script>
+</body>
+</html>
